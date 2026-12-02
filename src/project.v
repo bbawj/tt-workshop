@@ -53,12 +53,15 @@ module tt_um_snail_shader (
         .theta_out(theta)
     );
 
-    wire [PIPE_WIDTH-1:0] log_r;
+    wire [PIPE_WIDTH-1:0] log_r, theta_delayed;
 
     log_approx #(
         .WIDTH(PIPE_WIDTH)
     ) log_approx_inst (
+        .clk(clk),
         .r_in(r),
+        .theta_in(theta),
+        .theta_out(theta_delayed),
         .log_r_out(log_r)
     );
 
@@ -67,7 +70,7 @@ module tt_um_snail_shader (
     phase_calc #(
         .WIDTH(PIPE_WIDTH)
     ) phase_calc_inst (
-        .theta_in(theta),
+        .theta_in(theta_delayed),
         .log_r_in(log_r),
         .phase_out(phase)
     );

@@ -3,6 +3,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 SETTLE_CYCLES = 14  # >= ITERATIONS, enough for cordic_vectoring to fully propagate
+LOG_APPROX_LATENCY = 3  # pipeline depth of log_approx.v's r_in -> log_r_out path
 
 
 @cocotb.test()
@@ -26,11 +27,18 @@ async def test_coord_center(dut):
 
 @cocotb.test()
 async def test_log_approx_monotonic(dut):
-    """log_approx: output should strictly increase for each successive power of two."""
+    """log_approx: output should strictly increase for each successive r_in,
+    including values that aren't exact powers of two."""
+    clock = Clock(dut.clk, 10, unit="ns")
+    cocotb.start_soon(clock.start())
+
     la = dut.log_approx_unit
+    la.theta_in.value = 0
     prev = None
-    for r in (1, 2, 4, 8, 2048):
+    for r in (1, 2, 3, 4, 6, 8, 12, 16, 24, 100, 1000, 2048, 3072, 4095):
         la.r_in.value = r
+        for _ in range(LOG_APPROX_LATENCY):
+            await RisingEdge(dut.clk)
         await Timer(1, unit="ns")
         out = int(la.log_r_out.value)
         if prev is not None:

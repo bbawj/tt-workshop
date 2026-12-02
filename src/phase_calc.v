@@ -14,9 +14,6 @@ module phase_calc #(
     output wire [WIDTH-1:0] phase_out
 );
 
-  // TODO: phase_out = K*theta_in + C*log_r_in, truncated/wrapped to WIDTH
-  // bits so it naturally wraps modulo one full turn.
-
   assign phase_out = (theta_in << K) + (log_r_in << C);
 
 endmodule

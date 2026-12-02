@@ -44,11 +44,14 @@ module tb;
       .dy  (cc_dy)
   );
 
-  reg  [11:0] la_r_in;
-  wire [11:0] la_log_r_out;
+  reg  [11:0] la_r_in, la_theta_in;
+  wire [11:0] la_log_r_out, la_theta_out;
   log_approx log_approx_unit (
+      .clk      (clk),
       .r_in     (la_r_in),
-      .log_r_out(la_log_r_out)
+      .theta_in (la_theta_in),
+      .log_r_out(la_log_r_out),
+      .theta_out(la_theta_out)
   );
 
   reg  signed [11:0] cv_dx_in, cv_dy_in;
