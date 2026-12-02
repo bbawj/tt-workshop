@@ -5,15 +5,35 @@
 // Curves of constant phase are logarithmic spirals (r = A*e^(-b*theta)),
 // which is what turns the (r, theta) pair into a snail-shell banding.
 module phase_calc #(
-    parameter integer WIDTH = 12,
-    parameter integer K     = 2,   // angle weighting (arm count/tightness)
-    parameter integer C     = 1    // log(r) weighting (radial band spacing)
+    parameter integer WIDTH      = 12,
+    parameter integer K          = 2,  // angle weighting (arm count/tightness)
+    parameter integer C          = 1,  // log(r) weighting (radial band spacing)
+    parameter integer FRAME_STEP = 8   // phase added per frame; controls animation speed
 ) (
+    input  wire       clk,
+    input  wire       rst_n,
+    input  wire       vsync,
     input  wire [WIDTH-1:0] theta_in,
     input  wire [WIDTH-1:0] log_r_in,
     output wire [WIDTH-1:0] phase_out
 );
 
-  assign phase_out = (theta_in << K) + (log_r_in << C);
+  // frame_phase increments once per frame (on vsync's falling edge, i.e. the
+  // start of the next frame's sync pulse) and wraps naturally since it's a
+  // WIDTH-bit register. It must only change between frames, not mid-frame,
+  // or every pixel in a frame would see a different offset.
+  reg vsync_q;
+  reg [WIDTH-1:0] frame_phase;
+  always @(posedge clk) begin
+    if (!rst_n) begin
+      vsync_q     <= 1'b1;
+      frame_phase <= '0;
+    end else begin
+      vsync_q <= vsync;
+      if (vsync_q && !vsync) frame_phase <= frame_phase + FRAME_STEP;
+    end
+  end
+
+  assign phase_out = (theta_in << K) + (log_r_in << C) + frame_phase;
 
 endmodule

@@ -70,6 +70,9 @@ module tt_um_snail_shader (
     phase_calc #(
         .WIDTH(PIPE_WIDTH)
     ) phase_calc_inst (
+        .clk(clk),
+        .rst_n(rst_n),
+        .vsync(vsync),
         .theta_in(theta_delayed),
         .log_r_in(log_r),
         .phase_out(phase)

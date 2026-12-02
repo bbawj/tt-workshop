@@ -48,8 +48,19 @@ async def test_log_approx_monotonic(dut):
 
 @cocotb.test()
 async def test_phase_calc(dut):
-    """phase_calc: phase_out = (theta_in << K) + (log_r_in << C), K=2 C=1 by default."""
+    """phase_calc: phase_out = (theta_in << K) + (log_r_in << C) + frame_phase,
+    K=2 C=1 by default. frame_phase only advances on a vsync falling edge, so
+    holding vsync high keeps it at 0 (reset value) for the static cases."""
+    clock = Clock(dut.clk, 10, unit="ns")
+    cocotb.start_soon(clock.start())
+
     pc = dut.phase_calc_unit
+    dut.rst_n.value = 0
+    pc.vsync.value = 1
+    await RisingEdge(dut.clk)
+    await RisingEdge(dut.clk)
+    dut.rst_n.value = 1
+
     cases = [
         (100, 50, (100 << 2) + (50 << 1)),
         (0, 0, 0),
@@ -61,6 +72,16 @@ async def test_phase_calc(dut):
         await Timer(1, unit="ns")
         got = int(pc.phase_out.value)
         assert got == (expected & 0xFFF), f"phase_out mismatch at theta_in={theta_in} log_r_in={log_r_in}: got {got}, expected {expected & 0xFFF}"
+
+    # A vsync falling edge should bump frame_phase by FRAME_STEP (default 8),
+    # shifting phase_out by the same amount on the next cycle.
+    pc.theta_in.value = 0
+    pc.log_r_in.value = 0
+    pc.vsync.value = 0
+    await RisingEdge(dut.clk)
+    await Timer(1, unit="ns")
+    got = int(pc.phase_out.value)
+    assert got == 8, f"frame_phase should be 8 after one vsync falling edge, got {got}"
 
 
 @cocotb.test()
