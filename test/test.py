@@ -168,3 +168,40 @@ async def test_clocked_stages(dut):
         await RisingEdge(dut.clk)
     await Timer(1, unit="ns")
     assert int(vs.hsync.value) == 0, "hsync should be asserted (active-low) inside the sync window"
+
+
+@cocotb.test()
+async def test_pipeline_latency_alignment(dut):
+    """project.v: hsync/vsync/video_active must be delayed by PIPE_LATENCY
+    cycles (cordic_vectoring's ITERATIONS + log_approx's pipeline depth) so
+    they stay aligned with `pixel`, which lags hpos/vpos by that much. If the
+    delay is missing or the wrong length, the displayed image shifts relative
+    to the sync signals, which shows up as a seam at the start of each line."""
+    clock = Clock(dut.clk, 10, unit="ns")
+    cocotb.start_soon(clock.start())
+
+    chip = dut.user_project
+    pipe_latency = int(chip.PIPE_LATENCY.value)
+
+    dut.rst_n.value = 0
+    dut.ena.value = 1
+    dut.ui_in.value = 0
+    dut.uio_in.value = 0
+    await RisingEdge(dut.clk)
+    await RisingEdge(dut.clk)
+    dut.rst_n.value = 1
+
+    # Record the raw (undelayed) video_active each cycle, then check that
+    # video_active_d reproduces that same history, offset by pipe_latency.
+    history = []
+    for _ in range(pipe_latency + 20):
+        await RisingEdge(dut.clk)
+        await Timer(1, unit="ns")
+        history.append(int(chip.video_active.value))
+        if len(history) > pipe_latency:
+            expected = history[-(pipe_latency + 1)]
+            got = int(chip.video_active_d.value)
+            assert got == expected, (
+                f"video_active_d not aligned: expected {expected} "
+                f"(video_active from {pipe_latency} cycles ago), got {got}"
+            )

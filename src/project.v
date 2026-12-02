@@ -14,7 +14,15 @@ module tt_um_snail_shader (
     input  wire       rst_n
 );
 
-    localparam integer PIPE_WIDTH = 12;
+    localparam integer PIPE_WIDTH      = 12;
+    localparam integer CORDIC_ITERATIONS = 12;
+    localparam integer LOG_APPROX_LATENCY = 3;
+    // Total cycles from dx/dy (sampled from hpos/vpos) to the final pixel
+    // bit. hsync/vsync/video_active must be delayed by the same amount so
+    // they stay aligned with the pixel they're framing -- otherwise the
+    // displayed image is shifted relative to the sync signals, which wraps
+    // into a visible seam at the start of each line (hpos near 0).
+    localparam integer PIPE_LATENCY = CORDIC_ITERATIONS + LOG_APPROX_LATENCY;
 
     wire       hsync, vsync, video_active;
     wire [9:0] hpos, vpos;
@@ -43,7 +51,8 @@ module tt_um_snail_shader (
     wire [PIPE_WIDTH-1:0] r, theta;
 
     cordic_vectoring #(
-        .WIDTH(PIPE_WIDTH)
+        .WIDTH(PIPE_WIDTH),
+        .ITERATIONS(CORDIC_ITERATIONS)
     ) cordic_vectoring_inst (
         .clk(clk),
         .rst_n(rst_n),
@@ -87,12 +96,25 @@ module tt_um_snail_shader (
         .pixel_out(pixel)
     );
 
-    wire R = video_active & pixel;
-    wire G = video_active & pixel;
-    wire B = video_active & pixel;
+    // Delay hsync/vsync/video_active by PIPE_LATENCY cycles so they line up
+    // with `pixel`, which was computed from hpos/vpos as of that many
+    // cycles ago.
+    reg [PIPE_LATENCY-1:0] hsync_sr, vsync_sr, video_active_sr;
+    always @(posedge clk) begin
+        hsync_sr        <= {hsync_sr[PIPE_LATENCY-2:0], hsync};
+        vsync_sr        <= {vsync_sr[PIPE_LATENCY-2:0], vsync};
+        video_active_sr <= {video_active_sr[PIPE_LATENCY-2:0], video_active};
+    end
+    wire hsync_d        = hsync_sr[PIPE_LATENCY-1];
+    wire vsync_d        = vsync_sr[PIPE_LATENCY-1];
+    wire video_active_d = video_active_sr[PIPE_LATENCY-1];
+
+    wire R = video_active_d & pixel;
+    wire G = video_active_d & pixel;
+    wire B = video_active_d & pixel;
 
     // TinyVGA PMOD bit order: {hsync, B0, G0, R0, vsync, B1, G1, R1}
-    assign uo_out  = {hsync, B, G, R, vsync, B, G, R};
+    assign uo_out  = {hsync_d, B, G, R, vsync_d, B, G, R};
     assign uio_out = 8'b0;
     assign uio_oe  = 8'b0;
 
