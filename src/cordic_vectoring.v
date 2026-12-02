@@ -1,0 +1,81 @@
+`default_nettype none
+
+// Vectoring-mode CORDIC: converts a Cartesian vector (dx, dy) into
+// magnitude/angle form (r, theta) using only shift-add stages.
+// Intended to be unrolled into ITERATIONS pipeline stages, one per
+// atan(2^-i) micro-rotation, so it can accept a new (dx, dy) every clock.
+module cordic_vectoring #(
+    parameter integer ITERATIONS = 12,
+    parameter integer WIDTH      = 12
+) (
+    input  wire                    clk,
+    input  wire                    rst_n,
+    input  wire signed [WIDTH-1:0] dx_in,
+    input  wire signed [WIDTH-1:0] dy_in,
+    output wire        [WIDTH-1:0] r_out,     // magnitude, scaled by the CORDIC gain (~1.6467)
+    output wire        [WIDTH-1:0] theta_out  // angle, as a fraction of one full turn
+);
+  reg signed [WIDTH-1:0] x [0:ITERATIONS-1];
+  reg signed [WIDTH-1:0] y [0:ITERATIONS-1];
+  reg signed [WIDTH-1:0] z [0:ITERATIONS-1];
+  reg [ITERATIONS-1:0] xsign_q;
+  always @(posedge clk) begin
+    if (!rst_n) begin
+      xsign_q <= {ITERATIONS{1'b0}};
+    end else begin
+      xsign_q <= {dx_in[WIDTH-1], xsign_q[ITERATIONS-1:1]};
+      x[ITERATIONS-1] <= dx_in[WIDTH-1] ? -dx_in : dx_in;
+      y[ITERATIONS-1] <= dy_in;
+      z[ITERATIONS-1] <= 0;
+    end
+  end
+
+  // atan(2^-i) precomputed as a fraction of one full turn (4096 == 360 deg),
+  // i.e. round(atan(2^-i)_degrees * 4096/360). Entries beyond i~10 round to
+  // 0 at this WIDTH and no longer move theta, but are kept for generality.
+  localparam [WIDTH-1:0] table_value[0:15] = '{
+      512,  // i=0  atan(2^0)   = 45.000000 deg
+      302,  // i=1  atan(2^-1)  = 26.565051 deg
+      160,  // i=2  atan(2^-2)  = 14.036243 deg
+      81,  // i=3  atan(2^-3)  = 7.125016  deg
+      41,  // i=4  atan(2^-4)  = 3.576334  deg
+      20,  // i=5  atan(2^-5)  = 1.789911  deg
+      10,  // i=6  atan(2^-6)  = 0.895174  deg
+      5,  // i=7  atan(2^-7)  = 0.447614  deg
+      3,  // i=8  atan(2^-8)  = 0.223811  deg
+      1,  // i=9  atan(2^-9)  = 0.111906  deg
+      1,  // i=10 atan(2^-10) = 0.055953  deg
+      0,  // i=11 atan(2^-11) = 0.027977  deg (rounds to 0 at this WIDTH)
+      0,  // i=12 atan(2^-12) = 0.013988  deg
+      0,  // i=13 atan(2^-13) = 0.006994  deg
+      0,  // i=14 atan(2^-14) = 0.003497  deg
+      0  // i=15 atan(2^-15) = 0.001749  deg
+  };
+
+  genvar i;
+  for (i = 0; i < ITERATIONS - 1; i = i + 1) begin
+    wire [WIDTH-1:0] xshift, yshift;
+    wire ynegative;
+    assign yshift = y[ITERATIONS-i-1] >>> i;
+    assign xshift = x[ITERATIONS-i-1] >>> i;
+    assign ynegative = y[ITERATIONS-i-1][WIDTH-1] == 1'b1;
+    always @(posedge clk) begin
+      y[ITERATIONS-i-2] <= y[ITERATIONS-i-1] + (ynegative ? xshift : (~xshift + 1));
+      x[ITERATIONS-i-2] <= x[ITERATIONS-i-1] + (ynegative ? (~yshift + 1) : yshift);
+      z[ITERATIONS-i-2] <= z[ITERATIONS-i-1] + (ynegative ? (~table_value[i] + 1) : table_value[i]);
+    end
+  end
+  // TODO: pipeline of ITERATIONS shift-add stages. Stage i:
+  //   d_i = -sign(y_i) (drive y toward zero -> vectoring mode)
+  //   x_{i+1} = x_i - d_i * (y_i >>> i)
+  //   y_{i+1} = y_i + d_i * (x_i >>> i)
+  //   z_{i+1} = z_i - d_i * atan_table[i]
+  // atan_table[i] = atan(2^-i) as a precomputed fixed-point constant.
+  // After the last stage: r_out = x_N, theta_out = z_N.
+
+  assign r_out     = x[0];
+  // dx on the left side (negative x side of the curve) needs a 180-theta
+  // correction
+  assign theta_out = xsign_q[0] ? (2048 - z[0]) : z[0];
+
+endmodule

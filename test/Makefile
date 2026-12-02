@@ -5,7 +5,7 @@
 SIM ?= icarus
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-PROJECT_SOURCES = project.v
+PROJECT_SOURCES = project.v vga_sync.v coord_center.v cordic_vectoring.v log_approx.v phase_calc.v band_output.v
 
 ifneq ($(GATES),yes)
 
@@ -32,6 +32,10 @@ endif
 
 # Allow sharing configuration between design and testbench via `include`:
 COMPILE_ARGS 		+= -I$(SRC_DIR)
+
+# The design uses SystemVerilog constructs (always_comb, unpacked arrays of
+# signed vectors, '0/'{} literals), which Icarus only accepts under -g2012.
+COMPILE_ARGS		+= -g2012
 
 # Include the testbench sources:
 VERILOG_SOURCES += $(PWD)/tb.v

@@ -1,12 +1,23 @@
-# Tiny Tapeout project information (Wokwi project)
+# Tiny Tapeout project information
 project:
-  wokwi_id: "481918163740379137" # Set this to the ID of your Wokwi project (the number from the project's URL)
-  title: "Tiny Tapeout Workshop" # Project title
+  title: "Snail Shell Shader" # Project title
   author: "Brendan Ang" # Your name
   discord: "" # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description: "template" # One line description of what your project does
-  language: "Wokwi" # other examples include SystemVerilog, Amaranth, VHDL, etc
-  clock_hz: 0 # Clock frequency in Hz (or 0 if not applicable)
+  description: "A logarithmic-spiral (snail shell) pixel shader, computed per pixel on VGA output via a CORDIC-based polar coordinate pipeline." # One line description of what your project does
+  language: "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
+  clock_hz: 25200000 # Clock frequency in Hz (25.2MHz pixel clock for the 640x480 VGA timing in vga_sync.v)
+
+  # Verilog source files, relative to src/, in the order they should be read.
+  # Required by vga-playground.com's repo loader.
+  source_files:
+    - project.v
+    - vga_sync.v
+    - coord_center.v
+    - cordic_vectoring.v
+    - log_approx.v
+    - phase_calc.v
+    - band_output.v
+  top_module: "tt_um_snail_shader" # Name of the top-level module
 
   # How many tiles your design occupies? A single tile is about 340x160 uM.
   tiles: "1x1" # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 3x4 or 4x4
@@ -24,15 +35,15 @@ pinout:
   ui[6]: ""
   ui[7]: ""
 
-  # Outputs
-  uo[0]: ""
-  uo[1]: ""
-  uo[2]: ""
-  uo[3]: ""
-  uo[4]: ""
-  uo[5]: ""
-  uo[6]: ""
-  uo[7]: ""
+  # Outputs (TinyVGA PMOD bit order)
+  uo[0]: "R0"
+  uo[1]: "G0"
+  uo[2]: "B0"
+  uo[3]: "VSYNC"
+  uo[4]: "R1"
+  uo[5]: "G1"
+  uo[6]: "B1"
+  uo[7]: "HSYNC"
 
   # Bidirectional pins
   uio[0]: ""
