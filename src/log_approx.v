@@ -18,9 +18,9 @@ module log_approx #(
   // then use the following 1-2 bits below that position to interpolate
   // within the octave for a smoother gradient.
 
-  localparam integer FRAC_BITS = 8;
+  localparam [WIDTH-1:0] FRAC_BITS = 8;
 
-  integer pos_temp;
+  reg [WIDTH-1:0] pos_temp;
   reg [WIDTH-1:0] pos, rem;
   reg [WIDTH-1:0] frac_norm;
   always_comb begin
@@ -29,9 +29,9 @@ module log_approx #(
     rem = '0;
     for (integer i = 1; i < WIDTH; i = i + 1) begin
       if (r_in[i] == 1'b1) begin
-        pos_temp = i;
+        pos_temp = i[WIDTH-1:0];
         rem = r_in & ((1 << i) - 1);
-        pos = pos_temp[WIDTH-1:0];
+        pos = pos_temp;
       end
     end
     // rem holds the raw bits below the MSB, whose scale depends on pos
@@ -48,8 +48,8 @@ module log_approx #(
     theta_out <= theta_q1;
   end
 
-  reg [31:0] log2x_q0, log2x_q1;
-  reg [31:0] lnapprox_q0, lnapprox_q1;
+  reg [WIDTH-1:0] log2x_q0, log2x_q1;
+  reg [WIDTH-1:0] lnapprox_q0, lnapprox_q1;
   always @(posedge clk) begin
     // log2(r) scaled by 2^FRAC_BITS: integer part (pos) in the high bits,
     // fractional part approximated by frac_norm + frac_norm/4
@@ -66,6 +66,6 @@ module log_approx #(
   end
 
 
-  assign log_r_out = lnapprox_q1[WIDTH-1:0];
+  assign log_r_out = lnapprox_q1;
 
 endmodule

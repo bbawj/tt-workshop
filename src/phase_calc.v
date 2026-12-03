@@ -8,7 +8,7 @@ module phase_calc #(
     parameter integer WIDTH      = 12,
     parameter integer K          = 2,  // angle weighting (arm count/tightness)
     parameter integer C          = 1,  // log(r) weighting (radial band spacing)
-    parameter integer FRAME_STEP = 8   // phase added per frame; controls animation speed
+    parameter [WIDTH-1:0] FRAME_STEP = 8  // phase added per frame; controls animation speed
 ) (
     input  wire       clk,
     input  wire       rst_n,
