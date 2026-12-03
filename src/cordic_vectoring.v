@@ -33,24 +33,26 @@ module cordic_vectoring #(
   // atan(2^-i) precomputed as a fraction of one full turn (4096 == 360 deg),
   // i.e. round(atan(2^-i)_degrees * 4096/360). Entries beyond i~10 round to
   // 0 at this WIDTH and no longer move theta, but are kept for generality.
-  localparam [WIDTH-1:0] table_value[0:15] = '{
-      512,  // i=0  atan(2^0)   = 45.000000 deg
-      302,  // i=1  atan(2^-1)  = 26.565051 deg
-      160,  // i=2  atan(2^-2)  = 14.036243 deg
-      81,  // i=3  atan(2^-3)  = 7.125016  deg
-      41,  // i=4  atan(2^-4)  = 3.576334  deg
-      20,  // i=5  atan(2^-5)  = 1.789911  deg
-      10,  // i=6  atan(2^-6)  = 0.895174  deg
-      5,  // i=7  atan(2^-7)  = 0.447614  deg
-      3,  // i=8  atan(2^-8)  = 0.223811  deg
-      1,  // i=9  atan(2^-9)  = 0.111906  deg
-      1,  // i=10 atan(2^-10) = 0.055953  deg
-      0,  // i=11 atan(2^-11) = 0.027977  deg (rounds to 0 at this WIDTH)
-      0,  // i=12 atan(2^-12) = 0.013988  deg
-      0,  // i=13 atan(2^-13) = 0.006994  deg
-      0,  // i=14 atan(2^-14) = 0.003497  deg
-      0  // i=15 atan(2^-15) = 0.001749  deg
-  };
+  // Yosys's Verilog frontend doesn't accept a localparam array initialized
+  // with a SystemVerilog '{...} literal, so build the table with plain
+  // per-index assigns instead.
+  wire [WIDTH-1:0] table_value[0:15];
+  assign table_value[0]  = 512;  // atan(2^0)   = 45.000000 deg
+  assign table_value[1]  = 302;  // atan(2^-1)  = 26.565051 deg
+  assign table_value[2]  = 160;  // atan(2^-2)  = 14.036243 deg
+  assign table_value[3]  = 81;  // atan(2^-3)  = 7.125016  deg
+  assign table_value[4]  = 41;  // atan(2^-4)  = 3.576334  deg
+  assign table_value[5]  = 20;  // atan(2^-5)  = 1.789911  deg
+  assign table_value[6]  = 10;  // atan(2^-6)  = 0.895174  deg
+  assign table_value[7]  = 5;  // atan(2^-7)  = 0.447614  deg
+  assign table_value[8]  = 3;  // atan(2^-8)  = 0.223811  deg
+  assign table_value[9]  = 1;  // atan(2^-9)  = 0.111906  deg
+  assign table_value[10] = 1;  // atan(2^-10) = 0.055953  deg
+  assign table_value[11] = 0;  // atan(2^-11) = 0.027977  deg (rounds to 0 at this WIDTH)
+  assign table_value[12] = 0;  // atan(2^-12) = 0.013988  deg
+  assign table_value[13] = 0;  // atan(2^-13) = 0.006994  deg
+  assign table_value[14] = 0;  // atan(2^-14) = 0.003497  deg
+  assign table_value[15] = 0;  // atan(2^-15) = 0.001749  deg
 
   genvar i;
   for (i = 0; i < ITERATIONS - 1; i = i + 1) begin
