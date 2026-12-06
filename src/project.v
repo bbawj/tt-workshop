@@ -14,8 +14,8 @@ module tt_um_snail_shader (
     input  wire       rst_n
 );
 
-    localparam integer PIPE_WIDTH      = 12;
-    localparam integer CORDIC_ITERATIONS = 12;
+    localparam integer PIPE_WIDTH      = 11;
+    localparam integer CORDIC_ITERATIONS = 7;
     localparam integer LOG_APPROX_LATENCY = 3;
     // Total cycles from dx/dy (sampled from hpos/vpos) to the final pixel
     // bit. hsync/vsync/video_active must be delayed by the same amount so

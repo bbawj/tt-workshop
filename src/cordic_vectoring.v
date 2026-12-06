@@ -30,24 +30,25 @@ module cordic_vectoring #(
     end
   end
 
-  // atan(2^-i) precomputed as a fraction of one full turn (4096 == 360 deg),
-  // i.e. round(atan(2^-i)_degrees * 4096/360). Entries beyond i~10 round to
-  // 0 at this WIDTH and no longer move theta, but are kept for generality.
+  // atan(2^-i) precomputed as a fraction of one full turn. The constants
+  // below are scaled for a 12-bit turn (4096 == 360 deg); for other WIDTHs
+  // they're rescaled by TURN_SHIFT so a full turn is always 2^WIDTH.
   // Yosys's Verilog frontend doesn't accept a localparam array initialized
   // with a SystemVerilog '{...} literal, so build the table with plain
   // per-index assigns instead.
+  localparam integer TURN_SHIFT = 12 - WIDTH;
   wire [WIDTH-1:0] table_value[0:15];
-  assign table_value[0]  = 512;  // atan(2^0)   = 45.000000 deg
-  assign table_value[1]  = 302;  // atan(2^-1)  = 26.565051 deg
-  assign table_value[2]  = 160;  // atan(2^-2)  = 14.036243 deg
-  assign table_value[3]  = 81;  // atan(2^-3)  = 7.125016  deg
-  assign table_value[4]  = 41;  // atan(2^-4)  = 3.576334  deg
-  assign table_value[5]  = 20;  // atan(2^-5)  = 1.789911  deg
-  assign table_value[6]  = 10;  // atan(2^-6)  = 0.895174  deg
-  assign table_value[7]  = 5;  // atan(2^-7)  = 0.447614  deg
-  assign table_value[8]  = 3;  // atan(2^-8)  = 0.223811  deg
-  assign table_value[9]  = 1;  // atan(2^-9)  = 0.111906  deg
-  assign table_value[10] = 1;  // atan(2^-10) = 0.055953  deg
+  assign table_value[0]  = 512 >> TURN_SHIFT;  // atan(2^0)   = 45.000000 deg
+  assign table_value[1]  = 302 >> TURN_SHIFT;  // atan(2^-1)  = 26.565051 deg
+  assign table_value[2]  = 160 >> TURN_SHIFT;  // atan(2^-2)  = 14.036243 deg
+  assign table_value[3]  = 81 >> TURN_SHIFT;  // atan(2^-3)  = 7.125016  deg
+  assign table_value[4]  = 41 >> TURN_SHIFT;  // atan(2^-4)  = 3.576334  deg
+  assign table_value[5]  = 20 >> TURN_SHIFT;  // atan(2^-5)  = 1.789911  deg
+  assign table_value[6]  = 10 >> TURN_SHIFT;  // atan(2^-6)  = 0.895174  deg
+  assign table_value[7]  = 5 >> TURN_SHIFT;  // atan(2^-7)  = 0.447614  deg
+  assign table_value[8]  = 3 >> TURN_SHIFT;  // atan(2^-8)  = 0.223811  deg
+  assign table_value[9]  = 1 >> TURN_SHIFT;  // atan(2^-9)  = 0.111906  deg
+  assign table_value[10] = 1 >> TURN_SHIFT;  // atan(2^-10) = 0.055953  deg
   assign table_value[11] = 0;  // atan(2^-11) = 0.027977  deg (rounds to 0 at this WIDTH)
   assign table_value[12] = 0;  // atan(2^-12) = 0.013988  deg
   assign table_value[13] = 0;  // atan(2^-13) = 0.006994  deg
@@ -77,7 +78,8 @@ module cordic_vectoring #(
 
   assign r_out     = x[0];
   // dx on the left side (negative x side of the curve) needs a 180-theta
-  // correction
-  assign theta_out = xsign_q[0] ? (2048 - z[0]) : z[0];
+  // correction. Half a turn is 2^(WIDTH-1) regardless of WIDTH.
+  localparam [WIDTH-1:0] HALF_TURN = 1 << (WIDTH - 1);
+  assign theta_out = xsign_q[0] ? (HALF_TURN - z[0]) : z[0];
 
 endmodule
