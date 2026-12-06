@@ -66,12 +66,15 @@ module tb;
   );
 
   reg         pc_vsync;
+  reg  [ 1:0] pc_k_in, pc_c_in;
   reg  [11:0] pc_theta_in, pc_log_r_in;
   wire [11:0] pc_phase_out;
   phase_calc phase_calc_unit (
       .clk      (clk),
       .rst_n    (rst_n),
       .vsync    (pc_vsync),
+      .k_in     (pc_k_in),
+      .c_in     (pc_c_in),
       .theta_in (pc_theta_in),
       .log_r_in (pc_log_r_in),
       .phase_out(pc_phase_out)

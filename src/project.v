@@ -82,6 +82,8 @@ module tt_um_snail_shader (
         .clk(clk),
         .rst_n(rst_n),
         .vsync(vsync),
+        .k_in(ui_in[1:0]),
+        .c_in(ui_in[3:2]),
         .theta_in(theta_delayed),
         .log_r_in(log_r),
         .phase_out(phase)
@@ -119,6 +121,7 @@ module tt_um_snail_shader (
     assign uio_oe  = 8'b0;
 
     // List unused inputs to avoid unused-signal lint warnings.
-    wire _unused = &{ena, ui_in, uio_in, 1'b0};
+    // ui_in[3:0] is used above (phase_calc's k_in/c_in weights).
+    wire _unused = &{ena, ui_in[7:4], uio_in, 1'b0};
 
 endmodule
